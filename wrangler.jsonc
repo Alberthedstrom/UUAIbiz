@@ -1,0 +1,33 @@
+// Cloudflare Workers config for crm.uuais.com.
+//
+// `npm run build` (Nitro, cloudflare-module preset) merges this file into
+// .output/server/wrangler.json and adds `main` + `assets` pointing at the
+// build output. `wrangler deploy` finds that generated file on its own via
+// .wrangler/deploy/config.json, so always build before deploying.
+//
+// This repo is public: never put secrets here. Set them with
+// `npx wrangler secret put <NAME>` or in the dashboard (see docs/DEPLOY.md).
+{
+  "name": "uuaibiz",
+  // Pinned so runtime behaviour only changes when we bump it deliberately.
+  "compatibility_date": "2026-11-30",
+  // Gives us Node APIs and fills process.env from vars + secrets, which the
+  // server code reads (src/integrations/supabase/*, src/lib/email.server.ts).
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Only serve on our own domain: no public *.workers.dev or preview URLs
+  // (the Workers equivalent of the uuaibiz.vercel.app duplicate).
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "crm.uuais.com", "custom_domain": true }],
+
+  // Non-secret runtime config. Values here overwrite dashboard edits on every
+  // deploy, so change them in this file.
+  "vars": {
+    "APP_URL": "https://crm.uuais.com",
+    "RESEND_FROM_EMAIL": "<crm@uuais.com>",
+  },
+
+  // Workers Logs (free tier included) so errors show up in the dashboard.
+  "observability": { "enabled": true },
+}

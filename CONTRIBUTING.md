@@ -41,7 +41,7 @@ running only the build tells you less than it appears to.
 Schema changes go in `supabase/migrations/` as a new timestamped file. Never edit a
 migration that has already been applied — write a new one that alters the previous state.
 
-**Migrations don't run as part of the Vercel deploy.** Push the migration before merging
+**Migrations don't run as part of the Cloudflare deploy.** Push the migration before merging
 code that depends on it. Getting this backwards breaks production in the gap between the
 two, and the gap is however long it takes someone to notice.
 

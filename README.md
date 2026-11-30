@@ -11,7 +11,7 @@
 
 [![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
 [![Tailwind](https://img.shields.io/badge/Tailwind-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
 [![CI](https://github.com/Williyami/uuaibiz/actions/workflows/ci.yml/badge.svg)](https://github.com/Williyami/uuaibiz/actions/workflows/ci.yml)
 
 </div>
@@ -20,17 +20,17 @@
 
 ## What it does
 
-| | Module | Purpose |
-|---|---|---|
-| 🎯 | **Outreach** | Company pipeline as a kanban board or table, with industry and status tagging, and stale-deal flagging |
-| 👥 | **Contacts** | People attached to companies, with titles and LinkedIn links |
-| 📅 | **Meetings** | Internal and external meetings, with time, attendees and `.ics` export |
-| 🗓️ | **Events** | Event planning with per-event checklists and grouped status filtering |
-| ✅ | **Tasks** | Personal and shared task tracking with multiple assignees |
-| 📄 | **Contracts** | Contract records generated from reusable templates, exportable to PDF |
-| 💡 | **Ideas** | Idea board with likes and threaded comments |
-| 💬 | **Chat** | Lightweight in-app team chat |
-| 📊 | **Dashboard** | Cross-module overview with visit tracking |
+|     | Module        | Purpose                                                                                                |
+| --- | ------------- | ------------------------------------------------------------------------------------------------------ |
+| 🎯  | **Outreach**  | Company pipeline as a kanban board or table, with industry and status tagging, and stale-deal flagging |
+| 👥  | **Contacts**  | People attached to companies, with titles and LinkedIn links                                           |
+| 📅  | **Meetings**  | Internal and external meetings, with time, attendees and `.ics` export                                 |
+| 🗓️  | **Events**    | Event planning with per-event checklists and grouped status filtering                                  |
+| ✅  | **Tasks**     | Personal and shared task tracking with multiple assignees                                              |
+| 📄  | **Contracts** | Contract records generated from reusable templates, exportable to PDF                                  |
+| 💡  | **Ideas**     | Idea board with likes and threaded comments                                                            |
+| 💬  | **Chat**      | Lightweight in-app team chat                                                                           |
+| 📊  | **Dashboard** | Cross-module overview with visit tracking                                                              |
 
 ---
 
@@ -44,7 +44,7 @@ flowchart TB
         RQ["TanStack Query<br/><i>cache + invalidation</i>"]
     end
 
-    subgraph edge["▲  Vercel"]
+    subgraph edge["☁️  Cloudflare Workers"]
         SSR["TanStack Start<br/>SSR + server functions"]
         MW["Auth middleware<br/><i>attaches session</i>"]
     end
@@ -120,10 +120,10 @@ erDiagram
 
 **Roles**
 
-| Role | Read | Write | Notes |
-|---|:---:|:---:|---|
-| `viewer` | ✅ | ❌ | Default for newly approved accounts |
-| `editor` | ✅ | ✅ | Granted explicitly via `user_roles` |
+| Role     | Read | Write | Notes                               |
+| -------- | :--: | :---: | ----------------------------------- |
+| `viewer` |  ✅  |  ❌   | Default for newly approved accounts |
+| `editor` |  ✅  |  ✅   | Granted explicitly via `user_roles` |
 
 New sign-ups land in `access_requests` and stay inert until approved.
 
@@ -144,13 +144,13 @@ npm run dev                 # → http://localhost:5173
 `VITE_`-prefixed variables are **inlined into the client bundle** at build time.
 Everything else is server-only.
 
-| Variable | Scope | Purpose |
-|---|:---:|---|
-| `VITE_SUPABASE_URL` | 🌐 client | Supabase project URL |
+| Variable                        |   Scope   | Purpose                                                  |
+| ------------------------------- | :-------: | -------------------------------------------------------- |
+| `VITE_SUPABASE_URL`             | 🌐 client | Supabase project URL                                     |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | 🌐 client | Anon key — public by design, safe only because RLS is on |
-| `SUPABASE_SERVICE_ROLE_KEY` | 🔒 server | **Bypasses RLS entirely.** Never expose, never commit |
-| `RESEND_API_KEY` | 🔒 server | Transactional email |
-| `APP_URL` | 🔒 server | Base URL for links inside emails |
+| `SUPABASE_SERVICE_ROLE_KEY`     | 🔒 server | **Bypasses RLS entirely.** Never expose, never commit    |
+| `RESEND_API_KEY`                | 🔒 server | Transactional email                                      |
+| `APP_URL`                       | 🔒 server | Base URL for links inside emails                         |
 
 > [!WARNING]
 > `SUPABASE_SERVICE_ROLE_KEY` is a master key — it ignores every RLS policy you have.
@@ -164,14 +164,14 @@ The app throws on boot when the Supabase URL or publishable key is missing, so a
 
 ## Scripts
 
-| Command | Does |
-|---|---|
-| `npm run dev` | Dev server with HMR |
-| `npm run build` | Production build |
-| `npm run preview` | Serve the production build locally |
-| `npm run lint` | ESLint |
+| Command             | Does                                                      |
+| ------------------- | --------------------------------------------------------- |
+| `npm run dev`       | Dev server with HMR                                       |
+| `npm run build`     | Production build                                          |
+| `npm run preview`   | Serve the production build locally                        |
+| `npm run lint`      | ESLint                                                    |
 | `npm run typecheck` | `tsc --noEmit` — Vite strips types, it doesn't check them |
-| `npm run format` | Prettier, writes in place |
+| `npm run format`    | Prettier, writes in place                                 |
 
 ---
 
@@ -201,6 +201,13 @@ supabase/migrations/         schema history — applied separately from deploys
 
 ---
 
+## Deploying
+
+Production is a Cloudflare Worker at **https://crm.uuais.com**. Pushes to `main` deploy automatically.
+Setup, secrets and cost limits are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+---
+
 ## Database changes
 
 Schema lives in `supabase/migrations/`, applied with the Supabase CLI:
@@ -210,7 +217,7 @@ supabase db push
 ```
 
 > [!CAUTION]
-> Migrations **do not** run as part of the Vercel deploy. Push the migration *before*
+> Migrations **do not** run as part of the Cloudflare deploy. Push the migration _before_
 > shipping code that depends on it, or production breaks in the window between the two.
 
 ---
