@@ -29,11 +29,15 @@ The `uuais.com` zone is already on Cloudflare, in the same account as `accountin
    - `SUPABASE_PUBLISHABLE_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `RESEND_API_KEY`
-   - `RESEND_FROM_EMAIL` (optional, defaults to `onboarding@resend.dev`)
 
    Add them as **Secret**, not plain text. Plain-text vars set in the dashboard
    are overwritten by `vars` in `wrangler.jsonc` on the next deploy; secrets are kept.
-   `APP_URL` lives in `wrangler.jsonc`.
+   `APP_URL` and `RESEND_FROM_EMAIL` live in `wrangler.jsonc`.
+
+   The sender address must be on a domain verified in Resend. That's
+   `crm.uuais.com`: a verified subdomain doesn't cover its parent, so an
+   `@uuais.com` sender is refused and no email goes out. Without `RESEND_API_KEY`,
+   emails are skipped and the app shows admins the link to pass on by hand.
 
 4. Trigger the first deploy (push to `main`, or _Retry build_). The
    `crm.uuais.com` custom domain in `wrangler.jsonc` creates its DNS record and
