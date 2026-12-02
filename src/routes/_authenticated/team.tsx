@@ -100,10 +100,7 @@ function TeamPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [view, setView] = useState<"overview" | "all">("overview");
   const [viewing, setViewing] = useState<any>(null);
-  const [accountReady, setAccountReady] = useState<{
-    email: string;
-    emailSent: boolean;
-  } | null>(null);
+  const [accountReady, setAccountReady] = useState<AccountReadyInfo | null>(null);
   const [prefill, setPrefill] = useState<{ name: string; email: string; requestId: string } | null>(
     null,
   );
@@ -128,7 +125,11 @@ function TeamPage() {
     mutationFn: (userId: string) => resetMemberPassword({ data: { userId } }),
     onSuccess: (res, userId) => {
       const p = profiles.find((x) => x.id === userId);
-      setAccountReady({ email: res.email ?? p?.email ?? "", emailSent: res.emailSent });
+      setAccountReady({
+        email: res.email ?? p?.email ?? "",
+        emailSent: res.emailSent,
+        link: res.link,
+      });
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -380,8 +381,8 @@ function TeamPage() {
           if (!o) setPrefill(null);
         }}
         prefill={prefill}
-        onCreated={(email, emailSent) => {
-          setAccountReady({ email, emailSent });
+        onCreated={(email, emailSent, link) => {
+          setAccountReady({ email, emailSent, link });
           if (prefill) {
             supabase
               .from("access_requests")
@@ -406,7 +407,7 @@ function AddMemberDialog({
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  onCreated: (email: string, emailSent: boolean) => void;
+  onCreated: (email: string, emailSent: boolean, link: string | null) => void;
   prefill?: { name: string; email: string } | null;
 }) {
   const qc = useQueryClient();
@@ -432,7 +433,7 @@ function AddMemberDialog({
       qc.invalidateQueries({ queryKey: ["userRoles"] });
       toast.success("Account created");
       onOpenChange(false);
-      onCreated(email, res.emailSent);
+      onCreated(email, res.emailSent, res.link);
       setName("");
       setEmail("");
       setRole("member");
@@ -493,11 +494,13 @@ function AddMemberDialog({
   );
 }
 
+type AccountReadyInfo = { email: string; emailSent: boolean; link: string | null };
+
 function AccountReadyDialog({
   info,
   onClose,
 }: {
-  info: { email: string; emailSent: boolean } | null;
+  info: AccountReadyInfo | null;
   onClose: () => void;
 }) {
   return (
@@ -505,40 +508,39 @@ function AccountReadyDialog({
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle className="font-display text-xl font-medium tracking-tight">
-            Ready to set a password
+            {info?.emailSent ? "Link sent" : "Share this link"}
           </DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          {info?.emailSent ? (
-            <>
-              We emailed <span className="font-mono text-xs text-foreground">{info?.email}</span>{" "}
-              with instructions.
-            </>
-          ) : (
-            <>
-              Couldn't send an email — let{" "}
-              <span className="font-mono text-xs text-foreground">{info?.email}</span> know
-              directly.
-            </>
-          )}{" "}
-          They just need to open the hub, enter their email on the sign-in page, and choose their
-          own password.
-        </p>
-        <div className="flex items-center justify-between gap-2 border bg-muted/60 px-3 py-2.5">
-          <code className="font-mono text-sm tracking-wide">uuaibiz.vercel.app</code>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={() =>
-              navigator.clipboard
-                .writeText("https://uuaibiz.vercel.app")
-                .then(() => toast.success("Copied"))
-            }
-          >
-            <Copy className="h-3.5 w-3.5" />
-          </Button>
-        </div>
+        {info?.emailSent ? (
+          <p className="text-sm text-muted-foreground">
+            We emailed <span className="font-mono text-xs text-foreground">{info.email}</span> a
+            one-time link to choose their password. It expires after an hour; if it does, they can
+            use “Forgot password?” on the sign-in page.
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">
+              Couldn't send the email. Send this one-time link to{" "}
+              <span className="font-mono text-xs text-foreground">{info?.email}</span> yourself —
+              privately, since anyone with it can set the password. It expires after an hour.
+            </p>
+            {info?.link && (
+              <div className="flex items-center justify-between gap-2 border bg-muted/60 px-3 py-2.5">
+                <code className="truncate font-mono text-xs">{info.link}</code>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 shrink-0"
+                  onClick={() =>
+                    navigator.clipboard.writeText(info.link!).then(() => toast.success("Copied"))
+                  }
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            )}
+          </>
+        )}
         <DialogFooter>
           <Button onClick={onClose}>Done</Button>
         </DialogFooter>

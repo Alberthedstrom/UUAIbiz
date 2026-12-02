@@ -26,6 +26,7 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
 import { Route as AuthChangePasswordRouteImport } from './routes/auth_.change-password'
+import { Route as AuthResetPasswordRouteImport } from './routes/auth_.reset-password'
 import { Route as AuthSetupProfileRouteImport } from './routes/auth_.setup-profile'
 import { Route as AuthenticatedEventsEventIdRouteImport } from './routes/_authenticated/events_.$eventId'
 
@@ -113,6 +114,11 @@ const AuthChangePasswordRoute = AuthChangePasswordRouteImport.update({
   path: '/auth/change-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
+  id: '/auth_/reset-password',
+  path: '/auth/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthSetupProfileRoute = AuthSetupProfileRouteImport.update({
   id: '/auth_/setup-profile',
   path: '/auth/setup-profile',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/tasks': typeof AuthenticatedTasksRoute
   '/team': typeof AuthenticatedTeamRoute
   '/auth/change-password': typeof AuthChangePasswordRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/setup-profile': typeof AuthSetupProfileRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
 }
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/tasks': typeof AuthenticatedTasksRoute
   '/team': typeof AuthenticatedTeamRoute
   '/auth/change-password': typeof AuthChangePasswordRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/setup-profile': typeof AuthSetupProfileRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
 }
@@ -184,6 +192,7 @@ export interface FileRoutesById {
   '/_authenticated/tasks': typeof AuthenticatedTasksRoute
   '/_authenticated/team': typeof AuthenticatedTeamRoute
   '/auth_/change-password': typeof AuthChangePasswordRoute
+  '/auth_/reset-password': typeof AuthResetPasswordRoute
   '/auth_/setup-profile': typeof AuthSetupProfileRoute
   '/_authenticated/events_/$eventId': typeof AuthenticatedEventsEventIdRoute
 }
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/team'
     | '/auth/change-password'
+    | '/auth/reset-password'
     | '/auth/setup-profile'
     | '/events/$eventId'
   fileRoutesByTo: FileRoutesByTo
@@ -226,6 +236,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/team'
     | '/auth/change-password'
+    | '/auth/reset-password'
     | '/auth/setup-profile'
     | '/events/$eventId'
   id:
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tasks'
     | '/_authenticated/team'
     | '/auth_/change-password'
+    | '/auth_/reset-password'
     | '/auth_/setup-profile'
     | '/_authenticated/events_/$eventId'
   fileRoutesById: FileRoutesById
@@ -256,6 +268,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   AuthChangePasswordRoute: typeof AuthChangePasswordRoute
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   AuthSetupProfileRoute: typeof AuthSetupProfileRoute
 }
 
@@ -380,6 +393,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthChangePasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth_/reset-password': {
+      id: '/auth_/reset-password'
+      path: '/auth/reset-password'
+      fullPath: '/auth/reset-password'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth_/setup-profile': {
       id: '/auth_/setup-profile'
       path: '/auth/setup-profile'
@@ -439,6 +459,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   AuthChangePasswordRoute: AuthChangePasswordRoute,
+  AuthResetPasswordRoute: AuthResetPasswordRoute,
   AuthSetupProfileRoute: AuthSetupProfileRoute,
 }
 export const routeTree = rootRouteImport

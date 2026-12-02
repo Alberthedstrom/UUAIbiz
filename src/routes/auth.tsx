@@ -16,7 +16,7 @@ import {
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { toast } from "sonner";
 import { adminExists, bootstrapFirstAdmin } from "@/lib/bootstrap.functions";
-import { getAccountStatus, claimAccount } from "@/lib/auth.functions";
+import { requestPasswordReset } from "@/lib/auth.functions";
 import { useMutation } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/auth")({
@@ -28,16 +28,13 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type Step = "email" | "password" | "setup";
-
 function AuthPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
-  const [mode, setMode] = useState<"login" | "bootstrap">("login");
-  const [step, setStep] = useState<Step>("email");
+  const [mode, setMode] = useState<"login" | "forgot" | "bootstrap">("login");
+  const [resetSentTo, setResetSentTo] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [requestOpen, setRequestOpen] = useState(false);
 
@@ -49,55 +46,37 @@ function AuthPage() {
       .catch(() => {});
   }, []);
 
-  function backToEmail() {
-    setStep("email");
+  function showLogin() {
+    setMode("login");
+    setResetSentTo(null);
     setPassword("");
-    setConfirm("");
   }
 
-  async function onSubmitEmail(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      const { status } = await getAccountStatus({ data: { email } });
-      if (status === "unknown") {
-        toast.error("No account found for this email — ask a team lead, or request access below.");
-      } else {
-        setStep(status === "needs_setup" ? "setup" : "password");
-      }
-    } catch (err: any) {
-      toast.error(err.message ?? "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function onSubmitPassword(e: React.FormEvent) {
+  async function onSubmitLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) {
-      toast.error(error.message);
+      toast.error(
+        error.message === "Invalid login credentials"
+          ? "Wrong email or password. First time here? Use “Forgot password?” to set one."
+          : error.message,
+      );
       return;
     }
     const mustChange = (data.user?.user_metadata as any)?.must_change_password;
     navigate({ to: mustChange ? "/auth/change-password" : "/dashboard" });
   }
 
-  async function onSubmitSetup(e: React.FormEvent) {
+  async function onSubmitForgot(e: React.FormEvent) {
     e.preventDefault();
-    if (password.length < 8) return toast.error("Password must be at least 8 characters");
-    if (password !== confirm) return toast.error("Passwords do not match");
     setLoading(true);
     try {
-      await claimAccount({ data: { email, password } });
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw new Error(error.message);
-      toast.success("Password set — welcome!");
-      navigate({ to: "/auth/setup-profile" });
+      await requestPasswordReset({ data: { email } });
+      setResetSentTo(email.trim());
     } catch (err: any) {
-      toast.error(err.message ?? "Could not set password");
+      toast.error(err.message ?? "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -162,93 +141,113 @@ function AuthPage() {
     );
   }
 
-  const heading = step === "setup" ? "Set your password" : "Sign in";
-  const sub =
-    step === "email"
-      ? "Enter your email to continue."
-      : step === "setup"
-        ? "A team lead created this account for you. Choose a password to finish setting it up."
-        : "Welcome back — enter your password.";
-
-  return (
-    <AuthLayout heading={heading} sub={sub}>
-      {step === "email" ? (
-        <form onSubmit={onSubmitEmail} className="space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="email" className="microlabel text-muted-foreground">
-              Email
-            </Label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              autoFocus
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+  if (mode === "forgot") {
+    return (
+      <AuthLayout
+        heading={resetSentTo ? "Check your email" : "Reset your password"}
+        sub={
+          resetSentTo
+            ? "If that email belongs to an account, a link to choose a new password is on its way."
+            : "Enter your email and we'll send you a link to choose a new password. This also works if you've never set one."
+        }
+      >
+        {resetSentTo ? (
+          <div className="space-y-5">
+            <div className="border bg-muted/60 px-3 py-2">
+              <span className="truncate font-mono text-xs">{resetSentTo}</span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              The link works once and expires after an hour. Nothing arrived? Check spam, then try
+              again in a minute.
+            </p>
+            <Button type="button" className="w-full" onClick={showLogin}>
+              Back to sign in
+            </Button>
           </div>
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Checking…" : "Continue"}
-          </Button>
-          <p className="microlabel pt-1 text-center text-[10px] text-muted-foreground/70">
-            No self sign-up — ask a team lead for access, or{" "}
-            <button
-              type="button"
-              onClick={() => setRequestOpen(true)}
-              className="underline underline-offset-2 hover:text-foreground"
-            >
-              request access
-            </button>
-          </p>
-        </form>
-      ) : (
-        <form
-          onSubmit={step === "setup" ? onSubmitSetup : onSubmitPassword}
-          className="space-y-5"
-        >
-          <div className="flex items-center justify-between gap-2 border bg-muted/60 px-3 py-2">
-            <span className="truncate font-mono text-xs">{email}</span>
-            <button
-              type="button"
-              onClick={backToEmail}
-              className="microlabel shrink-0 text-[10px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
-            >
-              Change
-            </button>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password" className="microlabel text-muted-foreground">
-              {step === "setup" ? "New password" : "Password"}
-            </Label>
-            <PasswordInput
-              id="password"
-              autoComplete={step === "setup" ? "new-password" : "current-password"}
-              autoFocus
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          {step === "setup" && (
+        ) : (
+          <form onSubmit={onSubmitForgot} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="confirm" className="microlabel text-muted-foreground">
-                Confirm password
+              <Label htmlFor="email" className="microlabel text-muted-foreground">
+                Email
               </Label>
-              <PasswordInput
-                id="confirm"
-                autoComplete="new-password"
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                autoFocus
                 required
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
               />
             </div>
-          )}
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Working…" : step === "setup" ? "Set password & sign in" : "Sign in"}
-          </Button>
-        </form>
-      )}
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? "Sending…" : "Send reset link"}
+            </Button>
+            <button
+              type="button"
+              onClick={showLogin}
+              className="microlabel block w-full text-center text-[10px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
+              Back to sign in
+            </button>
+          </form>
+        )}
+      </AuthLayout>
+    );
+  }
+
+  return (
+    <AuthLayout heading="Sign in" sub="Welcome back — sign in with your email and password.">
+      <form onSubmit={onSubmitLogin} className="space-y-5">
+        <div className="space-y-2">
+          <Label htmlFor="email" className="microlabel text-muted-foreground">
+            Email
+          </Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            autoFocus
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <Label htmlFor="password" className="microlabel text-muted-foreground">
+              Password
+            </Label>
+            <button
+              type="button"
+              onClick={() => setMode("forgot")}
+              className="microlabel text-[10px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
+              Forgot password?
+            </button>
+          </div>
+          <PasswordInput
+            id="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        <Button type="submit" className="w-full" disabled={loading}>
+          {loading ? "Signing in…" : "Sign in"}
+        </Button>
+        <p className="microlabel pt-1 text-center text-[10px] text-muted-foreground/70">
+          No self sign-up — ask a team lead for access, or{" "}
+          <button
+            type="button"
+            onClick={() => setRequestOpen(true)}
+            className="underline underline-offset-2 hover:text-foreground"
+          >
+            request access
+          </button>
+        </p>
+      </form>
       <RequestAccessDialog open={requestOpen} onOpenChange={setRequestOpen} />
     </AuthLayout>
   );

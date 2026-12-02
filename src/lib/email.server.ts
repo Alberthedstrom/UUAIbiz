@@ -9,8 +9,8 @@ function getClient() {
 }
 
 // Best-effort send: account/role changes must succeed even if email delivery
-// fails or Resend isn't configured yet — members can always set their password
-// by entering their email on the sign-in page, so the email is just a nudge.
+// fails or Resend isn't configured yet. Callers that send a set-password link
+// return it to the admin when this reports sent: false.
 export async function sendEmail({
   to,
   subject,
