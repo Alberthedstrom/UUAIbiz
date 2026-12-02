@@ -25,9 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Same Node as local dev. package-lock.json is written by npm 11 (Node 24);
+      # older npm rejects it as out of sync, and TanStack Start needs >= 22.12.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies

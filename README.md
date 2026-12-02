@@ -131,7 +131,7 @@ New sign-ups land in `access_requests` and stay inert until approved.
 
 ## Quick start
 
-> Requires **Node 20+**
+> Requires **Node 24** (the version in `.nvmrc`; TanStack Start needs 22.12+)
 
 ```bash
 npm install
