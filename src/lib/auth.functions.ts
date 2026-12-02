@@ -1,44 +1,56 @@
 import { createServerFn } from "@tanstack/react-start";
 
-export const getAccountStatus = createServerFn({ method: "POST" })
+// Minimum gap between reset emails to the same account, so the public form
+// can't be used to flood someone's inbox.
+const RESEND_COOLDOWN_MS = 60_000;
+
+/**
+ * Self-service "forgot password". Always resolves the same way whether or not
+ * the email has an account, so it can't be used to discover who is a member.
+ */
+export const requestPasswordReset = createServerFn({ method: "POST" })
   .inputValidator((d: { email: string }) => d)
   .handler(async ({ data }) => {
-    const email = data.email.trim().toLowerCase();
-    if (!email) throw new Error("Enter an email address");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: profile, error } = await supabaseAdmin
-      .from("profiles")
-      .select("must_change_password")
-      .ilike("email", email)
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    if (!profile) return { status: "unknown" as const };
-    return { status: profile.must_change_password ? ("needs_setup" as const) : ("existing" as const) };
-  });
+    const email = String(data.email ?? "")
+      .trim()
+      .toLowerCase();
+    if (!email || !email.includes("@") || email.length > 320) {
+      throw new Error("Enter a valid email address");
+    }
 
-export const claimAccount = createServerFn({ method: "POST" })
-  .inputValidator((d: { email: string; password: string }) => d)
-  .handler(async ({ data }) => {
-    const email = data.email.trim().toLowerCase();
-    if (data.password.length < 8) throw new Error("Password must be at least 8 characters");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: profile, error } = await supabaseAdmin
-      .from("profiles")
-      .select("id, must_change_password")
-      .ilike("email", email)
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    if (!profile) throw new Error("No account found for this email");
-    if (!profile.must_change_password)
-      throw new Error("This account is already set up — sign in with your password.");
-    const { error: upErr } = await supabaseAdmin.auth.admin.updateUserById(profile.id, {
-      password: data.password,
-      user_metadata: { must_change_password: false },
-    });
-    if (upErr) throw new Error(upErr.message);
-    await supabaseAdmin
-      .from("profiles")
-      .update({ must_change_password: false })
-      .eq("id", profile.id);
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      // Escape LIKE wildcards so "%" can't match someone else's row.
+      const pattern = email.replace(/[\\%_]/g, (c) => `\\${c}`);
+      const { data: profile, error } = await supabaseAdmin
+        .from("profiles")
+        .select("id, name, email")
+        .ilike("email", pattern)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!profile?.email) return { ok: true };
+
+      const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(profile.id);
+      const lastSent = authUser.user?.recovery_sent_at;
+      if (lastSent && Date.now() - Date.parse(lastSent) < RESEND_COOLDOWN_MS) {
+        return { ok: true };
+      }
+
+      const { createPasswordLink } = await import("@/lib/password-links.server");
+      const { sendEmail } = await import("@/lib/email.server");
+      const { passwordResetEmail } = await import("@/lib/emails/templates");
+      const link = await createPasswordLink(profile.email, "reset");
+      const { subject, html } = passwordResetEmail({
+        name: profile.name ?? "",
+        email: profile.email,
+        link,
+        byAdmin: false,
+      });
+      await sendEmail({ to: profile.email, subject, html });
+    } catch (err) {
+      // Log, but answer like every other request so failures don't leak
+      // whether the account exists.
+      console.error("requestPasswordReset failed:", err);
+    }
     return { ok: true };
   });
