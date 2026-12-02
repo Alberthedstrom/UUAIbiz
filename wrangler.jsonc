@@ -25,9 +25,6 @@
   // deploy, so change them in this file.
   "vars": {
     "APP_URL": "https://crm.uuais.com",
-    // Must be an address on a domain verified in Resend. Only crm.uuais.com is
-    // verified, and a verified subdomain does not cover its parent, so
-    // @uuais.com is refused.
     "RESEND_FROM_EMAIL": "UUAIS Business Hub <crm@crm.uuais.com>",
   },
 
